@@ -1,0 +1,133 @@
+# 3D-printed frames for your existing lenses (PCTG): version 2, curved and slim
+
+Five new frame styles, built around your lens shape **traced from your photo**. Every rim curves to follow the lens and wraps around the face.
+
+| # | Style | Look | Face wrap | Frame volume |
+|---|-------|------|-----------|--------------|
+| 6 | Slim | 2.4 mm rims all round, straight bar bridge. Closest to your old pair | 6° | 3.2 cm³ |
+| 7 | Wrap | Most wrap, slightly heavier top, double bridge | 10° | 3.6 cm³ |
+| 8 | Browline | 4.4 mm brow, 2.1 mm lower rims | 6° | 4.6 cm³ |
+| 9 | Keyhole | 2.6 mm rims, vintage keyhole bridge | 5° | 3.6 cm³ |
+| 10 | Cat-eye | Upswept outer top corners | 7° | 4.1 cm³ |
+
+The first set was 6.2 mm thick and flat, at 11.6–15.8 cm³. These rims are 3.7 mm deep and curved.
+
+## Your pick: 6 Slim, engraved "Ernest"
+
+The name is cut 0.6 mm deep into the **inner side of the left temple**, next to the hinge (`out/6_Slim/name_engraving.png`).
+
+G-code for the **Elegoo Neptune 4 Max, 0.4 mm nozzle, 3D-Fuel Pro PCTG** (260 °C nozzle, 80 °C bed) is in `out/6_Slim/gcode/`:
+
+| File | What it prints |
+|---|---|
+| `FitCheck_ring2_and_gauges_PCTG_1h20m.gcode` | One test rim and the 5 base-curve gauges. **Print this first** ([how to use it](#2-fit-check-before-printing-the-frame)) |
+| `6_Slim_Ernest_PCTG_2h33m.gcode` | The whole pair: frame and both temples, 12 g |
+
+Supports, brim and layer height are already in these files. `python gen/make_gcode.py` slices them again; it needs PrusaSlicer 2.9 and a local printer-profile script that isn't in this repo.
+
+Preview: `out/NEW_5_curved_options_preview.png`. Flat outlines: `out/preview_fronts_v2.png`.
+The first set was built for a 52 × 30 mm lens, the wrong size, and isn't included here.
+
+## Files
+
+```
+out/0_FitTest/   FitRing1_tight_1notch.stl       <- PRINT THESE FIRST
+                 FitRing2_nominal_2notches.stl      (the frames use ring 2)
+                 FitRing3_loose_3notches.stl
+                 FitTest2_basecurve_gauges.stl      5 flat gauges to check the lens curve
+out/N_Style/     N_Style_Frame_print.stl         frame, standing upright, with break-off ribs
+                 N_Style_Temple_R.stl / _L.stl   arms, lying on their outer face
+                 N_Style_assembled.step          assembled CAD without ribs (Fusion, FreeCAD...)
+out/6_Slim/gcode/                                ready-to-print G-code (Neptune 4 Max, PCTG)
+out/lens_trace_check.png                         your photo with the traced lens edge in red
+docs/fit_check/                                  fit-check diagrams (made by gen/fit_diagrams.py)
+gen/lens_outline.json                            the traced lens shape (mm)
+gen/frames2.py                                   generator: all dimensions are in P = {...} at the top
+```
+
+The SolidCraft project files (`.sc`, 27–49 MB each) aren't in the repo. `gen/frames2.py` writes SolidCraft batch files into `build/`; set `SC_DIR` to the SolidCraft session folder before running it.
+
+## 1. What was measured, and what is still a guess
+
+| | Value | Source |
+|---|---|---|
+| Lens width × height | **49.8 × 34.4 mm** | Traced from the ruler photo, corrected for perspective. Possible error about ±0.5 mm |
+| Lens shape | traced | Straight edge toward the nose, big rounded corner at the bottom outer edge (matches your old frame) |
+| Bridge (gap between lenses) | **15 mm** | Estimated from the photo of the old frame (about 14–15) |
+| Base curve (lens front curve) | **4.00** | **A guess.** Check it with the gauges (section 2) |
+| Temple length | 140 mm | Standard. Check for a marking like `50□15 140` inside the old arm |
+
+## 2. Fit check before printing the frame
+
+Print `out/6_Slim/gcode/FitCheck_ring2_and_gauges_PCTG_1h20m.gcode` first (1 h 20 min). It tells you whether your lenses will fit before you spend 2½ hours on the frame.
+
+![What the fit check prints: a test rim with a support grid, and five curve gauges with 3 to 7 holes](docs/fit_check/1_what_prints.svg)
+
+![Step 1: rest each gauge on the front of the lens and look for light underneath](docs/fit_check/2_curve_gauges.svg)
+
+![Step 2: snap out the grid, warm the rim, press the right lens in from the front, check the fit](docs/fit_check/3_test_rim.svg)
+
+![Step 3: if the 4-hole gauge fits and the rim is just right, print the frame](docs/fit_check/4_result.svg)
+
+The same steps in words:
+
+**a) Base-curve gauge.** The gauges are 5 small flat plates, each with a curved edge. The number of holes in a plate is its base curve: 3, 4, 5, 6 or 7.
+1. Hold each gauge's curved edge against the **front** of a lens, along its long direction, with a light behind it.
+2. The right gauge sits flush with no light gap and doesn't rock.
+3. If the gap shows in the middle, the gauge is too curved. If the gauge rocks on the centre of the lens, it's too flat.
+
+If the matching gauge isn't the one with **4 holes**, tell me the number. It's a single change, and all five frames get rebuilt.
+
+**b) Fit rims** (under an hour each). These are single rims shaped like the real frame, and they print the same way. They're shaped for the **right lens (OD)**; the left lens is its mirror image and won't sit properly.
+
+| Notches on top | Groove clearance | |
+|---|---|---|
+| 1 | −0.15 mm | tight |
+| 2 | +0.15 mm | **used for the frames** |
+| 3 | +0.45 mm | loose |
+
+1. Snap out the support grid.
+2. Warm the rim with a hair dryer.
+3. Press the lens in **from the front**.
+
+The best ring is the one where the lens clicks into the groove all the way round, doesn't rattle, and doesn't bend the rim out of shape. If that isn't ring 2, tell me which ring it was, or how much too tight or loose ring 2 was, and I'll rebuild.
+
+## 3. Printing (PCTG)
+
+**Frame, printed upright.** It stands on a small flat strip under the rims. A curved front can't lie flat on the bed, and standing it up keeps every visible surface clean.
+- **Brim: 5–8 mm.** The frame is tall and thin.
+- **Lens openings:** a thin **support grid is built into the model** to hold up the top rims while printing. You don't need slicer supports there.
+- **Supports** (already in the G-code): *snug* style, *build plate only*, for the hinges, bridge, nose pads and lower curve of the rims. Don't use tree supports: they can lean into the lens openings and stick to the groove.
+- **Styles 7–10** still have the older, separate ribs, which may wobble while printing. Rebuild a style with `gen/frames2.py` before printing it.
+- 0.12–0.16 mm layers, 100 % infill, outer walls slow, cooling 40–60 %.
+- Nozzle about 250 °C, bed about 75 °C, **dry filament** (65 °C, 4 h).
+
+**Temples:** lie on their outer face, as exported. The hinge ears stick up. Use a 3–5 mm brim and no supports.
+
+**After printing:**
+1. Pull off the brim and supports, then snap out each lens grid with flush cutters or pliers.
+2. Shave the stubs off the inner edge of the lens opening with a hobby knife. **Don't cut into the groove.**
+3. The CAD edges are crisp, so break them lightly with 400-grit sandpaper.
+
+## 4. Assembly
+
+**Lenses.**
+- Keep the **right lens (OD) on the wearer's right**, front side forward, at the same rotation as before.
+- Your cylinder axes are 15° and 165°, so a rotated or swapped lens will blur your vision.
+- The flat edge of each lens goes toward the nose.
+
+To fit them, warm the rim with a hair dryer for about 20 s, then press the lens in **from the front**. The nose pads sit behind the rim, so the lens can't go in from the back. Start at the nose side and work round until it clicks in everywhere.
+
+**Hinges.** The frame has one knuckle and the temple has two ears either side of it. Each pin is an 11 mm piece of **1.75 mm filament**.
+- Frame knuckle hole: 2.1 mm, so the pin turns freely. This hole prints vertical and round.
+- Temple ear holes: 1.8 mm, so they grip the pin. These print sideways, so run a **1.8 mm drill** through them first.
+- Push the pin through, then flatten both ends slightly with a soldering iron to lock it.
+- The temple folds flat and has a built-in stop about 8° past open.
+
+**Fitting.** PCTG softens around 80 °C. To adjust the ear bend or grip, warm a temple, bend it and hold it until it cools.
+
+## Notes and limits
+
+- **Rim:** 3.7 mm deep, shaped like a section of a sphere that follows the lens curve. The lens groove is a 115° V, 0.7 mm deep (5-step approximation), with lips at least 0.65 mm thick.
+- **Checked in CAD for every style:** the temples clear the frame open, half folded and fully folded. The over-open stop works (clear at 5°, stopped before 10°). All STLs are closed and watertight.
+- **Not impact-rated.** Fine for everyday wear, but don't use these for sports or as safety glasses.

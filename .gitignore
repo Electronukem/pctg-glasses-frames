@@ -1,0 +1,9 @@
+# SolidCraft project files: 27-49 MB each, rebuilt from gen/frames2.py
+*.sc
+*.bak
+# generated SolidCraft batch files and caches (contain local session paths)
+build/
+# first set, wrong lens size: not for printing
+out/_old_v1_WRONG_SIZE/
+__pycache__/
+*.pyc

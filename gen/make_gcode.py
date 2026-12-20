@@ -1,0 +1,95 @@
+"""G-code for the Slim frame (PCTG) on the Elegoo Neptune 4 Max.
+
+Run:  python gen/make_gcode.py          -> out/6_Slim/gcode/*.gcode
+      python gen/make_gcode.py slim     (only the glasses; "fit" = only the fit check)
+
+Printer, start/end G-code and the 3D-Fuel Pro PCTG profile (260 C nozzle, 80 C bed) come from the Stands
+and SuperSorter projects. Changed here because the parts are small and thin: 0.12 mm layers, slow walls,
+solid infill, a brim, and straight-up supports that start on the bed only.
+"""
+import importlib.util, math, re, struct, subprocess, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+STANDS = Path(r"C:\Projects\Stands\cad\make_gcode.py")
+spec = importlib.util.spec_from_file_location("stands_gcode", STANDS)
+st = importlib.util.module_from_spec(spec); spec.loader.exec_module(st)
+ss = st.ss
+
+FILAMENT = {**st.FILAMENTS["pctg"],
+            "first_layer_speed": "20", "slowdown_below_layer_time": "12", "min_print_speed": "12",
+            "fan_below_layer_time": "30"}
+PRINT = {**ss.PRINT,
+         "layer_height": "0.12", "first_layer_height": "0.2",
+         "perimeters": "4", "perimeter_generator": "arachne", "fill_density": "100%", "fill_pattern": "rectilinear",
+         "top_solid_layers": "5", "bottom_solid_layers": "4",
+         # slow and gentle: thin upright parts sway, and PCTG bonds better when it isn't rushed
+         "external_perimeter_speed": "35", "perimeter_speed": "50", "small_perimeter_speed": "25",
+         "infill_speed": "50", "solid_infill_speed": "50", "top_solid_infill_speed": "30", "gap_fill_speed": "25",
+         "bridge_speed": "25", "travel_speed": "200",
+         "default_acceleration": "1500", "perimeter_acceleration": "1000", "external_perimeter_acceleration": "800",
+         "infill_acceleration": "1500", "solid_infill_acceleration": "1500", "top_solid_infill_acceleration": "800",
+         "first_layer_acceleration": "500", "travel_acceleration": "2000", "bridge_acceleration": "800",
+         "skirts": "0", "brim_type": "outer_only", "brim_width": "5", "brim_separation": "0.1",
+         # supports: vertical columns from the bed only, so none can grow into the lens openings or grooves
+         "support_material": "1", "support_material_auto": "1", "support_material_buildplate_only": "1",
+         "support_material_style": "snug", "support_material_threshold": "40", "support_material_contact_distance": "0.22",
+         "support_material_interface_layers": "2", "support_material_interface_spacing": "0.3",
+         "support_material_xy_spacing": "0.4", "support_material_spacing": "2", "support_material_speed": "40",
+         "support_material_interface_speed": "30", "raft_first_layer_expansion": "2"}
+
+D6, D0 = ROOT / "out/6_Slim", ROOT / "out/0_FitTest"
+# (stl, turn in degrees, x, y of the footprint's front-left corner). The frame's width runs along Y, the
+# direction the bed moves in: that's its stiff direction.
+JOBS = {
+    "slim": ("6_Slim_Ernest_PCTG", [(D6 / "6_Slim_Frame_print.stl", 90, 70, 160),
+                                    (D6 / "6_Slim_Temple_L.stl", 0, 110, 170),
+                                    (D6 / "6_Slim_Temple_R.stl", 0, 110, 230)]),
+    "fit": ("FitCheck_ring2_and_gauges_PCTG", [(D0 / "FitRing2_nominal_2notches.stl", 90, 130, 180),
+                                              (D0 / "FitTest2_basecurve_gauges.stl", 0, 160, 170)]),
+}
+
+
+# The fit check only has to show whether the lens fits: thicker layers, hollow gauges.
+OVERRIDES = {"fit": {"layer_height": "0.2", "perimeters": "3", "fill_density": "20%", "slowdown_below_layer_time": "9"}}
+
+
+def place(src, turn, x, y, dst):
+    tris = st.read_stl(src)
+    c, s = round(math.cos(math.radians(turn))), round(math.sin(math.radians(turn)))
+    tris = [[v for k in (0, 3, 6, 9) for v in (c * t[k] - s * t[k + 1], s * t[k] + c * t[k + 1], t[k + 2])] + [t[12]] for t in tris]
+    raw = dst.with_suffix(".raw.stl")
+    raw.write_bytes(b"\0" * 80 + struct.pack("<I", len(tris)) + b"".join(struct.pack("<12fH", *t) for t in tris))
+    return st.place(raw, x, y, dst)
+
+
+def main():
+    out = D6 / "gcode"; work = out / "work"
+    work.mkdir(parents=True, exist_ok=True)
+    for key in sys.argv[1:] or JOBS:
+        base, parts = JOBS[key]
+        stls, boxes = [], []
+        for i, (stl, turn, x, y) in enumerate(parts):
+            dst = work / f"{i}_{stl.name}"
+            boxes.append(place(stl, turn, x, y, dst)); stls.append(str(dst))
+        st.check_layout(boxes)
+        ini = work / f"{base}.ini"
+        ini.write_text("\n".join(f"{k} = {v}" for k, v in {**ss.PRINTER, **PRINT, **FILAMENT, **OVERRIDES.get(key, {})}.items()) + "\n")
+        tmp = work / f"{base}.gcode"
+        r = subprocess.run([str(ss.SLICER), "--load", str(ini), "--merge", "--dont-arrange", "--export-gcode",
+                            "--output", str(tmp), *stls], capture_output=True, text=True)
+        if r.returncode or not tmp.exists():
+            sys.exit(f"slicing {base} failed:\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}")
+        warn = [l for l in (r.stdout + r.stderr).splitlines() if re.search("warn|error|empty|stab|manifold", l, re.I)]
+        text = tmp.read_text(errors="ignore")
+        for old in out.glob(f"{base}_*.gcode"): old.unlink()
+        dest = out / f"{base}_{ss._hm(ss._seconds(text))}.gcode"
+        dest.write_text(text)
+        print(dest.name, f"{ss._grams(text):.1f} g", "boxes", [tuple(round(v, 1) for v in b) for b in boxes],
+              "PROBLEMS:", ss.check(dest) or "none", *warn, sep="\n  ")
+    for f in work.iterdir(): f.unlink()
+    work.rmdir()
+
+
+if __name__ == "__main__":
+    main()

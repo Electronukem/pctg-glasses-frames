@@ -1,0 +1,4 @@
+*.gcode -text
+*.step -text
+*.stl binary
+*.png binary
