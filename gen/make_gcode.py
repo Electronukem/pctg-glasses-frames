@@ -45,13 +45,11 @@ JOBS = {
     "slim": ("6_Slim_Ernest_PCTG", [(D6 / "6_Slim_Frame_print.stl", 90, 70, 160),
                                     (D6 / "6_Slim_Temple_L.stl", 0, 110, 170),
                                     (D6 / "6_Slim_Temple_R.stl", 0, 110, 230)]),
-    "fit": ("FitCheck_ring2_and_gauges_PCTG", [(D0 / "FitRing2_nominal_2notches.stl", 90, 130, 180),
-                                              (D0 / "FitTest2_basecurve_gauges.stl", 0, 160, 170)]),
+    "fit": ("FitCheck2_splitrim_PCTG", [(D0 / "FitRing2_nominal_2notches.stl", 90, 130, 180)]),
 }
 
 
-# The fit check only has to show whether the lens fits: thicker layers, hollow gauges.
-OVERRIDES = {"fit": {"layer_height": "0.2", "perimeters": "3", "fill_density": "20%", "slowdown_below_layer_time": "9"}}
+OVERRIDES = {}   # the split-rim fit check prints exactly like the frame, so the gap and groove come out the same
 
 
 def place(src, turn, x, y, dst):

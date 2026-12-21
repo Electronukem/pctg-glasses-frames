@@ -21,7 +21,7 @@ from frames import contours, thin, smin, smax, sd_roundbox, sd_capsule, sd_poly,
 # ----------------------------------------------------------------------------
 P = dict(
     DBL=15.0,          # gap between the lenses (old frame measured ~14-15 from the photo)
-    BC=4.0,            # lens front base curve (check with the printed gauge!)
+    BC=3.5,            # lens front base curve: the printed gauges read about 3.5 (2026-12-20)
     t_apex=1.0,        # bevel apex behind the lens front surface
     d_f=1.85,          # rim front surface in front of the apex sphere
     d_b=1.85,          # rim back surface behind the apex sphere  -> rim depth 3.7 mm
@@ -37,6 +37,15 @@ P = dict(
     temple_len=140.0, bend_at=98.0, bend_R=28.0, bend_deg=40.0, panto=7.0,
     rib_pitch=6.0, rib_t=0.8, rib_gap=0.25, foot=0.3,
     tie_y=(-11.0, -4.0, 3.0, 10.0), tie_h=0.8, tie_d=1.6,   # crossbars between the ribs
+    # split rim: a solid rim can't stretch over the lens (the first test rim snapped), so each rim
+    # is cut through at the temple side and closed again with a 1.75 mm filament pin
+    split=True,
+    split_y=0.0,       # apex of the cut, local y
+    split_gap=0.5,     # vertical gap of the cut (0.35 mm across its 45 deg faces)
+    split_w=3.5,       # half-width of the roof-shaped cut, across the rim depth
+    lug_drop=8.0,      # clamp block runs down to split_y - lug_drop at the rim, 45 deg underside
+    lug_w=5.6,         # clamp block width, from just inside the rim to Xe
+    clamp_d=1.8, clamp_in=2.1,   # clamp pin hole and its distance in from the block's outer edge
 )
 SC_DIR = os.environ.get("SC_DIR", "SOLIDCRAFT_SESSION_DIR")  # set SC_DIR to the SolidCraft MCP temp folder; it changes every CAD session
 GRID = 0.15
@@ -108,7 +117,37 @@ X_TEMP = CX + A / 2           # temporal lens edge
 
 
 def endpiece(ax, y, Xe, k=2.5):
-    return sd_roundbox(ax - (Xe - 4.5), y - P['y_h'], 4.5, STACK / 2 + 1.0, 2.0, 2.0)
+    e = sd_roundbox(ax - (Xe - 4.5), y - P['y_h'], 4.5, STACK / 2 + 1.0, 2.0, 2.0)
+    if P['split']:   # clamp block below the hinge: the rim is cut through it at split_y
+        x0, yb = Xe - P['lug_w'], P['split_y'] - P['lug_drop']
+        box = sd_roundbox(ax - (x0 + Xe) / 2, y - (yb + P['y_h']) / 2, (Xe - x0) / 2, (P['y_h'] - yb) / 2, 1.0, 1.0)
+        under = -((y - yb) - (ax - x0)) / math.sqrt(2)      # 45 deg underside: prints without support
+        e = min(e, max(box, under))
+    return e
+
+
+def lens_edge_x(y):
+    """x of the lens's temple-side edge at height y (lens centred at 0)."""
+    return max(p[0] for p in LENS if abs(p[1] - y) < 0.4)
+
+
+def split_cut_cmds(x_from, x_to, zc, target, prefix):
+    """Cut the rim through at split_y with a roof-shaped (/\\) slot, x_from..x_to (local x).
+    Both faces of the slot are at 45 deg, so the part above it prints without support."""
+    ys, g, w = P['split_y'], P['split_gap'], P['split_w']
+    pts = [[ys - w, zc - w], [ys, zc], [ys - w, zc + w], [ys - w + g, zc + w], [ys + g, zc], [ys - w + g, zc - w]]
+    pts = [[round(u, 4), round(v, 4)] for u, v in pts]
+    return [{"command": "sketch.create", "params": {"plane": "YZ", "offset": round(x_from, 4), "name": prefix + "Split_sk"}},
+            {"command": "sketch.line", "params": {"points": pts, "closed": True}},
+            {"command": "sketch.finish", "params": {}},
+            {"command": "solid.extrude", "params": {"distance": round(x_to - x_from, 4), "operation": "cut",
+                                                    "targets": [target], "name": prefix + "SplitCut"}}]
+
+
+def clamp_hole_cmd(gx, gz, y0, y1, target, name):
+    return {"command": "solid.cylinder", "params": {"diameter": P['clamp_d'], "height": round(y1 - y0, 4),
+            "base": [round(gx, 4), round(y0, 4), round(gz, 4)], "axis": [0, 1, 0], "operation": "cut",
+            "targets": [target], "name": name}}
 
 
 def style_slim(ax, y, Xe):
@@ -482,6 +521,10 @@ def build_style(name, root):
     write(os.path.join(out, "s2_round.json"), s2)
 
     s3 = groove_cmds(CX, "Frame", "")
+    ys = P['split_y']
+    if P['split']:
+        x_from, x_to = CX + lens_edge_x(ys) - P['g'] - 1.0, Xe + 1.0
+        s3 += split_cut_cmds(x_from, x_to, sph_z((x_from + x_to) / 2, ys, RA), "Frame", "")
     write(os.path.join(out, "s3_lens_seat.json"), s3)
 
     # S4: wrap, trim, mirror
@@ -494,6 +537,14 @@ def build_style(name, root):
 
     h = hinge_geom(Xe, th)
     s5 = frame_hinge_cmds(h, 1) + frame_hinge_cmds(h, -1)
+    if P['split']:   # clamp pin holes, cut after the hinge blocks so nothing fills them again
+        xp = Xe - P['clamp_in']
+        gx, _, gz = to_global(xp, ys, sph_z(xp, ys, RA), th)
+        dk = math.hypot(gx - h['x_a'], gz - h['z_a'])
+        assert dk > P['clamp_d'] / 2 + P['pin_frame'] / 2 + 0.8, f"clamp hole too close to the hinge pin ({dk:.2f})"
+        y0, y1 = ys - P['lug_drop'] - 2.0, P['y_h'] + STACK / 2 + 3.0
+        s5 += [clamp_hole_cmd(gx, gz, y0, y1, "Frame", "ClampHoleR"), clamp_hole_cmd(-gx, gz, y0, y1, "Frame", "ClampHoleL")]
+        print(f"  clamp hole at x={gx:.2f} z={gz:.2f}, {dk:.2f} mm from the hinge pin")
     s5.append({"command": "solid.box", "params": {"length": 300, "width": 20, "height": 200,
                                                   "center": [0, round(ymin + P['foot'] - 10, 4), 0],
                                                   "operation": "cut", "targets": ["Frame"], "name": "Foot"}})
@@ -552,7 +603,7 @@ def build_style(name, root):
 # ----------------------------------------------------------------------------
 # Fit-test kit: 3 curved rings (tight / nominal / loose) + base-curve gauges
 # ----------------------------------------------------------------------------
-def build_fit_kit(root):
+def build_fit_kit(root, gauges_too=False):
     out = os.path.join(root, "build", "0_FitTest")
     fits = [-0.15, 0.15, 0.45]
     SCOUT = SC_DIR + "/out/0_FitTest2/FitTest2"
@@ -565,6 +616,18 @@ def build_fit_kit(root):
         cmds += sketch_block(nm + "_sk", "XY", -5, [loop], tol=0.005)
         cmds.append({"command": "solid.extrude", "params": {"distance": 22, "operation": "new", "name": nm, "body_name": nm}})
         cmds += [dict(c, params=dict(c['params'], center=[round(cx, 4), 0, round(ZC, 4)])) for c in shell_cmds([nm], nm)]
+        ys = P['split_y']
+        xe = cx + xe_of(STYLES['6_Slim']) - CX          # same clamp block as the 6_Slim frame
+        zr = lambda x: sph_z(x - (cx - CX), ys, RA)
+        if P['split']:
+            x0, yb = xe - P['lug_w'], ys - P['lug_drop']
+            lug = [[x0, yb], [xe, yb + P['lug_w']], [xe, ys + 3.0], [x0, ys + 3.0 + P['lug_w']]]
+            cmds += [{"command": "sketch.create", "params": {"plane": "XY", "offset": -5, "name": nm + "_lug_sk"}},
+                     {"command": "sketch.line", "params": {"points": [[round(a, 4), round(b, 4)] for a, b in lug], "closed": True}},
+                     {"command": "sketch.finish", "params": {}},
+                     {"command": "solid.extrude", "params": {"distance": 22, "operation": "new", "name": nm + "_lug", "body_name": nm + "_lug"}}]
+            cmds += [dict(c, params=dict(c['params'], center=[round(cx, 4), 0, round(ZC, 4)])) for c in shell_cmds([nm + "_lug"], nm + "_lug")]
+            cmds.append({"command": "solid.combine", "params": {"target": nm, "tools": [nm + "_lug"], "operation": "join", "name": nm + "_lugjoin"}})
         # groove centred on this ring: shift the sphere centres too
         gc = groove_cmds(cx, nm, f"R{i+1}", fit=ft)
         for c in gc:
@@ -576,6 +639,11 @@ def build_fit_kit(root):
             cmds.append({"command": "solid.cylinder", "params": {
                 "diameter": 1.6, "height": 22, "base": [round(cx - 3 + 3 * n, 4), round(ytop, 4), -5],
                 "axis": [0, 0, 1], "operation": "cut", "targets": [nm], "name": f"{nm}_mark{n}"}})
+        if P['split']:
+            x_from, x_to = cx + lens_edge_x(ys) - P['g'] - 1.0, xe + 1.0
+            cmds += split_cut_cmds(x_from, x_to, zr((x_from + x_to) / 2), nm, nm + "_")
+            xp = xe - P['clamp_in']
+            cmds.append(clamp_hole_cmd(xp, zr(xp), ys - P['lug_drop'] - 2.0, ys + 3.0 + P['lug_w'] + 2.0, nm, nm + "_clamp"))
         grid, rib = rib_cmds(cx, nm)
         cmds += grid
         cmds.append({"command": "solid.combine", "params": {"target": nm, "tools": [rib], "operation": "join", "name": nm + "_ribs"}})
@@ -588,7 +656,7 @@ def build_fit_kit(root):
         cmds.append({"command": "body.print_face", "params": {"body": nm, "point": [round(cx, 3), round(ymin + P['foot'], 3), round(sph_z(CX, ymin, RA), 3)]}})
     # base-curve gauges: flat plates, concave arc of radius 530/BC on the top edge, BC holes
     gauges = []
-    for j, bc in enumerate([3, 4, 5, 6, 7]):
+    for j, bc in enumerate([3, 4, 5, 6, 7] if gauges_too else []):
         R = 530.0 / bc
         x0, y0 = 0.0, -60.0 - j * 18.0
         L, Hh, half = 50.0, 12.0, 22.0
@@ -606,9 +674,9 @@ def build_fit_kit(root):
     for nm, label in zip(names, ("FitRing1_tight_1notch", "FitRing2_nominal_2notches", "FitRing3_loose_3notches")):
         cmds.append({"command": "file.export_stl", "params": {"path": os.path.dirname(SCOUT) + "/" + label + ".stl", "bodies": [nm],
                                                               "lay_on_print_faces": True, "quality": "fine"}})
-    cmds += [
-             {"command": "file.export_stl", "params": {"path": SCOUT + "_basecurve_gauges.stl", "bodies": gauges, "quality": "fine"}},
-             {"command": "save", "params": {"path": SCOUT + ".sc"}}]
+    if gauges:
+        cmds.append({"command": "file.export_stl", "params": {"path": SCOUT + "_basecurve_gauges.stl", "bodies": gauges, "quality": "fine"}})
+    cmds.append({"command": "save", "params": {"path": SCOUT + ".sc"}})
     write(os.path.join(out, "fit2.json"), cmds)
 
 
