@@ -5,7 +5,11 @@ Run:  python gen/make_gcode.py          -> out/6_Slim/gcode/*.gcode
 
 Printer, start/end G-code and the 3D-Fuel Pro PCTG profile (260 C nozzle, 80 C bed) come from the Stands
 and SuperSorter projects. Changed here because the parts are small and thin: 0.12 mm layers, slow walls,
-solid infill, a brim, and straight-up supports that start on the bed only.
+solid infill, no brim, and straight-up supports that start on the bed only.
+
+The frame and the test rim print lying flat, face side down (2026-12-21). Standing upright, the
+split test rim snapped twice straight across its layer lines; lying flat, every layer runs in the
+plane of the rim, the direction the lens and the split load it.
 """
 import importlib.util, math, re, struct, subprocess, sys
 from pathlib import Path
@@ -18,7 +22,13 @@ ss = st.ss
 
 FILAMENT = {**st.FILAMENTS["pctg"],
             "first_layer_speed": "20", "slowdown_below_layer_time": "12", "min_print_speed": "12",
-            "fan_below_layer_time": "30"}
+            "fan_below_layer_time": "30",
+            # it strung at 260 C with a 1.2 mm retraction: a little cooler, a longer retraction with a
+            # wipe, no z-hop (lifting pulls a thread), and a retraction at every layer change
+            "temperature": "255", "first_layer_temperature": "260",
+            "retract_length": "1.6", "retract_speed": "40", "deretract_speed": "30", "wipe": "1",
+            "retract_before_wipe": "70%", "retract_lift": "0", "retract_before_travel": "1",
+            "retract_layer_change": "1"}
 PRINT = {**ss.PRINT,
          "layer_height": "0.12", "first_layer_height": "0.2",
          "perimeters": "4", "perimeter_generator": "arachne", "fill_density": "100%", "fill_pattern": "rectilinear",
@@ -30,30 +40,33 @@ PRINT = {**ss.PRINT,
          "default_acceleration": "1500", "perimeter_acceleration": "1000", "external_perimeter_acceleration": "800",
          "infill_acceleration": "1500", "solid_infill_acceleration": "1500", "top_solid_infill_acceleration": "800",
          "first_layer_acceleration": "500", "travel_acceleration": "2000", "bridge_acceleration": "800",
-         "skirts": "0", "brim_type": "outer_only", "brim_width": "5", "brim_separation": "0.1",
+         "skirts": "0", "brim_type": "no_brim", "brim_width": "0", "avoid_crossing_perimeters": "1",
          # supports: vertical columns from the bed only, so none can grow into the lens openings or grooves
          "support_material": "1", "support_material_auto": "1", "support_material_buildplate_only": "1",
-         "support_material_style": "snug", "support_material_threshold": "40", "support_material_contact_distance": "0.22",
+         "support_material_style": "snug", "support_material_threshold": "35", "support_material_contact_distance": "0.22",
          "support_material_interface_layers": "2", "support_material_interface_spacing": "0.3",
          "support_material_xy_spacing": "0.4", "support_material_spacing": "2", "support_material_speed": "40",
          "support_material_interface_speed": "30", "raft_first_layer_expansion": "2"}
 
 D6, D0 = ROOT / "out/6_Slim", ROOT / "out/0_FitTest"
-# (stl, turn in degrees, x, y of the footprint's front-left corner). The frame's width runs along Y, the
-# direction the bed moves in: that's its stiff direction.
+# (stl, turn in degrees, x, y of the footprint's front-left corner, flip). flip: the STL is in wearer
+# coordinates (X right, Y up, Z toward the face) and is turned 180 deg about X to lie face side down,
+# front up. The temples are exported already lying on their outer face.
 JOBS = {
-    "slim": ("6_Slim_Ernest_PCTG", [(D6 / "6_Slim_Frame_print.stl", 90, 70, 160),
-                                    (D6 / "6_Slim_Temple_L.stl", 0, 110, 170),
-                                    (D6 / "6_Slim_Temple_R.stl", 0, 110, 230)]),
-    "fit": ("FitCheck2_splitrim_PCTG", [(D0 / "FitRing2_nominal_2notches.stl", 90, 130, 180)]),
+    "slim": ("6_Slim_Ernest_PCTG", [(D6 / "6_Slim_Frame_print.stl", 90, 70, 160, True),
+                                    (D6 / "6_Slim_Temple_L.stl", 0, 120, 170, False),
+                                    (D6 / "6_Slim_Temple_R.stl", 0, 120, 230, False)]),
+    "fit": ("FitCheck3_flat_PCTG", [(D0 / "FitRing2_nominal_2notches.stl", 90, 130, 180, True)]),
 }
 
 
 OVERRIDES = {}   # the split-rim fit check prints exactly like the frame, so the gap and groove come out the same
 
 
-def place(src, turn, x, y, dst):
+def place(src, turn, x, y, flip, dst):
     tris = st.read_stl(src)
+    if flip:   # 180 deg about X: (x, y, z) -> (x, -y, -z), normals too
+        tris = [[v if k % 3 == 0 else -v for k, v in enumerate(t[:12])] + [t[12]] for t in tris]
     c, s = round(math.cos(math.radians(turn))), round(math.sin(math.radians(turn)))
     tris = [[v for k in (0, 3, 6, 9) for v in (c * t[k] - s * t[k + 1], s * t[k] + c * t[k + 1], t[k + 2])] + [t[12]] for t in tris]
     raw = dst.with_suffix(".raw.stl")
@@ -67,9 +80,9 @@ def main():
     for key in sys.argv[1:] or JOBS:
         base, parts = JOBS[key]
         stls, boxes = [], []
-        for i, (stl, turn, x, y) in enumerate(parts):
+        for i, (stl, turn, x, y, flip) in enumerate(parts):
             dst = work / f"{i}_{stl.name}"
-            boxes.append(place(stl, turn, x, y, dst)); stls.append(str(dst))
+            boxes.append(place(stl, turn, x, y, flip, dst)); stls.append(str(dst))
         st.check_layout(boxes)
         ini = work / f"{base}.ini"
         ini.write_text("\n".join(f"{k} = {v}" for k, v in {**ss.PRINTER, **PRINT, **FILAMENT, **OVERRIDES.get(key, {})}.items()) + "\n")

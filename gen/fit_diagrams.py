@@ -193,7 +193,7 @@ def header(svg, title, sub):
 
 # ---------------------------------------------------------------- 1. what prints
 def fitcheck_name():
-    g = sorted(glob.glob(os.path.join(HERE, "..", "out", "6_Slim", "gcode", "FitCheck2_*.gcode")))
+    g = sorted(glob.glob(os.path.join(HERE, "..", "out", "6_Slim", "gcode", "FitCheck*.gcode")))
     return os.path.basename(g[-1]) if g else "FitCheck2_splitrim_PCTG.gcode"
 
 
@@ -205,33 +205,22 @@ def frame_gcode_name():
 def diagram_parts():
     W, H = 980, 610
     svg = Svg(W, H)
-    header(svg, "Fit check 2: the split test rim",
-           f"{fitcheck_name()} prints one test rim. It opens at the side, so the lens goes in without stretching it.")
+    header(svg, "Fit check: the split test rim, printed flat",
+           f"{fitcheck_name()} prints one test rim, lying flat. It opens at the side, so the lens goes in without stretching it.")
     svg.box(24, 96, 500, 490, fill="#fbfcfd")
-    svg.text(44, 128, "Test rim (ring 2)", size=18, weight=700)
+    svg.text(44, 128, "Test rim (ring 2), seen from the front", size=18, weight=700)
     s, cx, cy = 5.0, 290, 330
-    r = draw_ring(svg, cx, cy, s, grid=True)
-    bed = r["bottom"]
-    low = [p for p in front_view(OUTER, cx, cy, s) if p[1] > cy + 6 * s]
-    low.sort()
-    hatch = [(low[0][0], bed)] + low + [(low[-1][0], bed)]
-    svg.defs.append('<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
-                    f'<line x1="0" y1="0" x2="0" y2="6" stroke="{ORANGE}" stroke-width="1.4"/></pattern>')
-    svg.path(hatch, fill="url(#hatch)", stroke="none", sw=0, extra='fill-opacity="0.7"')
-    svg.add(f'<rect x="{cx - 14 * s}" y="{bed}" width="{28 * s}" height="5" fill="{ORANGE}" opacity="0.8"/>')
-    svg.add(f'<line x1="44" y1="{bed + 5}" x2="504" y2="{bed + 5}" stroke="{MUTED}" stroke-width="2"/>')
-    svg.text(48, bed + 22, "print bed", size=12, fill=MUTED)
+    r = draw_ring(svg, cx, cy, s, grid=False)
     svg.leader(cx + 40, 160, cx + 1.5 * s, r["top"] + 1)
     svg.lines(cx + 44, 156, ["2 notches: ring 2"], size=13)
-    svg.leader(cx + 120, cy - 70, cx + 9 * s, cy - 7.5 * s)
-    svg.lines(cx + 124, cy - 74, ["Support grid:", "snap it out"], size=13)
     svg.leader(cx + 150, cy + 34, r["right"] - 2, cy + 2 * s)
     svg.lines(cx + 154, cy + 30, ["Straight edge:", "nose side"], size=13)
     svg.leader(64, cy - 64, cx - (XE - 3) * s, cy - 1)
     svg.lines(44, cy - 92, ["Split + clamp", "block (detail", "on the right)"], size=13, fill=BLUE)
-    svg.leader(cx + 150, bed + 26, cx + 16 * s, bed - 4, color=ORANGE)
-    svg.lines(cx + 154, bed + 30, ["Supports and", "brim: peel off"], size=13, fill=ORANGE)
-    svg.lines(44, 548, ["Seen from the front. Shaped for your RIGHT lens (OD) only."], size=13, fill=MUTED)
+    svg.lines(44, 488, ["It prints lying flat, front side up, so every layer runs",
+                        "round the rim. The two upright test rims snapped",
+                        "across their layers. Supports hold up the curved back:",
+                        "peel them off. Shaped for your RIGHT lens (OD) only."], size=13, fill=INK, gap=1.4)
     # clamp block detail
     svg.box(544, 96, 412, 490, fill="#fbfcfd")
     svg.text(564, 128, "Clamp block, close up", size=18, weight=700)
@@ -250,10 +239,10 @@ def diagram_parts():
     svg.lines(xs + 30, cy2 - 82, ["The split:", "0.5 mm gap"], size=13, fill=BLUE)
     ux, uy = cx2 - (XE - 1.0) * s2, cy2 + 4.4 * s2
     svg.leader(ux - 30, uy + 34, ux, uy)
-    svg.lines(560, uy + 44, ["45° underside:", "prints without support"], size=13)
+    svg.lines(560, uy + 44, ["Clamp block"], size=13)
     svg.text(944, cy2 + 46, "lens opening", size=12, anchor="end", fill=MUTED)
-    svg.lines(564, 520, ["The split may print lightly stuck together.",
-                         "Run a craft knife blade along it to free the halves."], size=13, fill=INK, gap=1.4)
+    svg.lines(564, 520, ["The pin hole prints on its side, so it comes out a",
+                         "little small: run a 1.8 mm drill through it."], size=13, fill=INK, gap=1.4)
     svg.save("1_what_prints.svg", "Fit check 2: the split test rim")
 
 
@@ -334,14 +323,14 @@ def diagram_rim():
            "Same rim, groove and clamp as the frame, so how it fits here is how the frame will fit.")
     s = 2.5
     cards = [
-        ("Snap out grid", ["Cut each rib where it", "meets the rim, twist it", "out, shave stubs flush.",
-                           "Don't cut the groove."]),
-        ("Free the split", ["Run a craft knife along", "the gap until the two", "halves of the block",
-                            "move apart."]),
+        ("Clean up", ["Peel the supports off", "the back. Pick out any", "strings in the groove.",
+                      "Drill the pin hole 1.8 mm."]),
+        ("Free the split", ["If the two halves of the", "block stick together,", "run a craft knife along",
+                            "the gap."]),
         ("Lens in", ["Spread the split 3-4 mm.", "RIGHT lens, bulging side", "toward you, straight edge",
                      "at the nose. Seat it in", "the groove from the nose", "round to the split."]),
-        ("Close and pin", ["Squeeze the block shut.", "Push 1.75 mm filament", "through the hole (drill",
-                           "1.8 mm if tight). For the", "test, no need to melt", "the ends."]),
+        ("Close and pin", ["Squeeze the block shut.", "Push a 13 mm piece of", "1.75 mm filament through",
+                           "the hole. For the test,", "no need to melt the", "ends."]),
         ("Check", ["Lens sits in the groove", "all round. Block closes.", "Pinned, the lens doesn't",
                    "rattle or turn."]),
     ]
@@ -352,11 +341,10 @@ def diagram_rim():
         svg.text(x0 + 44, 130, title, size=15, weight=700)
         cx, cy = x0 + 98, 226
         if i == 0:
-            draw_ring(svg, cx, cy, s, grid=True, grid_style="dashed")
-            for yy in (cy - 15.6 * s, cy + 15.0 * s):
-                for xx in (cx - 12 * s, cx, cx + 12 * s):
-                    svg.add(f'<path d="M{xx - 4},{yy - 4} L{xx + 4},{yy + 4} M{xx + 4},{yy - 4} L{xx - 4},{yy + 4}" '
-                            f'stroke="{RED}" stroke-width="2"/>')
+            draw_ring(svg, cx, cy, s, grid=False)
+            px = cx - PIN_X * s
+            svg.add(f'<line x1="{px:.1f}" y1="{cy - 46:.1f}" x2="{px:.1f}" y2="{cy - 14:.1f}" stroke="{ORANGE}" stroke-width="3" stroke-linecap="round"/>')
+            svg.text(px - 4, cy - 52, "1.8 mm drill", size=12, fill=ORANGE)
         elif i == 1:
             draw_ring(svg, cx, cy, s, grid=False)
             bx = cx - (XE - 2.5) * s

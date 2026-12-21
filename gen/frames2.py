@@ -40,6 +40,9 @@ P = dict(
     # split rim: a solid rim can't stretch over the lens (the first test rim snapped), so each rim
     # is cut through at the temple side and closed again with a 1.75 mm filament pin
     split=True,
+    # print the frame and test rims lying flat, face side down (gen/make_gcode.py turns them). Upright,
+    # the split test rim snapped twice across its layer lines. Flat needs no support grid in the openings.
+    flat_print=True,
     split_y=0.0,       # apex of the cut, local y
     split_gap=0.5,     # vertical gap of the cut (0.35 mm across its 45 deg faces)
     split_w=3.5,       # half-width of the roof-shaped cut, across the rim depth
@@ -573,21 +576,23 @@ def build_style(name, root):
     SCOUT = SC_DIR + "/out/" + name + "/" + name
     s8 = [{"command": "file.export", "params": {"path": SCOUT + "_assembled.step", "format": "step"}},
           {"command": "file.export_stl", "params": {"path": SCOUT + "_assembled_preview.stl", "quality": "standard"}}]
-    grid, rib = rib_cmds(CX, "")
-    s8 += grid
-    s8.append({"command": "solid.move", "params": {"bodies": [rib], "matrix": rot_matrix(th), "name": "RibWrap"}})
-    s8.append({"command": "solid.mirror", "params": {"bodies": [rib], "plane": "YZ", "name": "RibMirror"}})
-    s8.append({"command": "solid.combine", "params": {"target": "Frame", "tools": [rib, rib + " (2)"],
-                                                      "operation": "join", "name": "PrintRibs"}})
+    if not P['flat_print']:
+        grid, rib = rib_cmds(CX, "")
+        s8 += grid
+        s8.append({"command": "solid.move", "params": {"bodies": [rib], "matrix": rot_matrix(th), "name": "RibWrap"}})
+        s8.append({"command": "solid.mirror", "params": {"bodies": [rib], "plane": "YZ", "name": "RibMirror"}})
+        s8.append({"command": "solid.combine", "params": {"target": "Frame", "tools": [rib, rib + " (2)"],
+                                                          "operation": "join", "name": "PrintRibs"}})
     # foot point (global): bottom-most silhouette point
     bp = min((p for lp in loops for p in lp), key=lambda q: q[1])
     zmid = sph_z(bp[0], bp[1], RA)
     gx, _, gz = to_global(bp[0], 0, zmid, th)
     foot_pt = [round(gx, 3), round(ymin + P['foot'], 3), round(gz, 3)]
-    s8 += [{"command": "body.print_face", "params": {"body": "Frame", "point": foot_pt}},
+    flat = P['flat_print']    # flat: the frame is exported as worn; make_gcode lays it face side down
+    s8 += ([] if flat else [{"command": "body.print_face", "params": {"body": "Frame", "point": foot_pt}}]) + [
            {"command": "body.print_face", "params": {"body": "Temple_R", "point": [round(h['X_out'], 3), round(cm[1], 3), round(cm[2], 3)]}},
            {"command": "body.print_face", "params": {"body": "Temple_L", "point": [round(-h['X_out'], 3), round(cm[1], 3), round(cm[2], 3)]}},
-           {"command": "file.export_stl", "params": {"path": SCOUT + "_Frame_print.stl", "bodies": ["Frame"], "lay_on_print_faces": True, "quality": "fine"}},
+           {"command": "file.export_stl", "params": {"path": SCOUT + "_Frame_print.stl", "bodies": ["Frame"], "lay_on_print_faces": not flat, "quality": "fine"}},
            {"command": "file.export_stl", "params": {"path": SCOUT + "_Temple_R.stl", "bodies": ["Temple_R"], "lay_on_print_faces": True, "quality": "fine"}},
            {"command": "file.export_stl", "params": {"path": SCOUT + "_Temple_L.stl", "bodies": ["Temple_L"], "lay_on_print_faces": True, "quality": "fine"}},
            {"command": "save", "params": {"path": SCOUT + ".sc"}}]
@@ -595,7 +600,7 @@ def build_style(name, root):
 
     meta = dict(name=name, Xe=Xe, wrap=st['wrap'], hinge=h, loops=len(loops), loop_pts=[len(l) for l in loops],
                 picks=picks, pad_loops=len(pad_loops), temple_pts=[len(l) for l in tloops], ymin=ymin,
-                foot_pt=foot_pt, temple_mid=[cm[1], cm[2]], rib_grid_steps=len(grid))
+                foot_pt=foot_pt, temple_mid=[cm[1], cm[2]], rib_grid_steps=0 if P["flat_print"] else len(grid))
     json.dump(meta, open(os.path.join(out, "meta.json"), "w"), indent=1)
     return meta
 
@@ -644,15 +649,16 @@ def build_fit_kit(root, gauges_too=False):
             cmds += split_cut_cmds(x_from, x_to, zr((x_from + x_to) / 2), nm, nm + "_")
             xp = xe - P['clamp_in']
             cmds.append(clamp_hole_cmd(xp, zr(xp), ys - P['lug_drop'] - 2.0, ys + 3.0 + P['lug_w'] + 2.0, nm, nm + "_clamp"))
-        grid, rib = rib_cmds(cx, nm)
-        cmds += grid
-        cmds.append({"command": "solid.combine", "params": {"target": nm, "tools": [rib], "operation": "join", "name": nm + "_ribs"}})
+        if not P['flat_print']:
+            grid, rib = rib_cmds(cx, nm)
+            cmds += grid
+            cmds.append({"command": "solid.combine", "params": {"target": nm, "tools": [rib], "operation": "join", "name": nm + "_ribs"}})
         rings.append((nm, cx, min(p[1] for p in loop)))
     ymin = min(r[2] for r in rings)
     names = [r[0] for r in rings]
     cmds.append({"command": "solid.box", "params": {"length": 400, "width": 20, "height": 200, "center": [100, round(ymin + P['foot'] - 10, 4), 0],
                                                     "operation": "cut", "targets": names, "name": "Feet"}})
-    for nm, cx, _ in rings:
+    for nm, cx, _ in ([] if P['flat_print'] else rings):
         cmds.append({"command": "body.print_face", "params": {"body": nm, "point": [round(cx, 3), round(ymin + P['foot'], 3), round(sph_z(CX, ymin, RA), 3)]}})
     # base-curve gauges: flat plates, concave arc of radius 530/BC on the top edge, BC holes
     gauges = []
@@ -673,7 +679,7 @@ def build_fit_kit(root, gauges_too=False):
         gauges.append(nm)
     for nm, label in zip(names, ("FitRing1_tight_1notch", "FitRing2_nominal_2notches", "FitRing3_loose_3notches")):
         cmds.append({"command": "file.export_stl", "params": {"path": os.path.dirname(SCOUT) + "/" + label + ".stl", "bodies": [nm],
-                                                              "lay_on_print_faces": True, "quality": "fine"}})
+                                                              "lay_on_print_faces": not P['flat_print'], "quality": "fine"}})
     if gauges:
         cmds.append({"command": "file.export_stl", "params": {"path": SCOUT + "_basecurve_gauges.stl", "bodies": gauges, "quality": "fine"}})
     cmds.append({"command": "save", "params": {"path": SCOUT + ".sc"}})

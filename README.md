@@ -20,12 +20,14 @@ G-code for the **Elegoo Neptune 4 Max, 0.4 mm nozzle, 3D-Fuel Pro PCTG** (260 °
 
 | File | What it prints |
 |---|---|
-| `FitCheck2_splitrim_PCTG_1h09m.gcode` | One split test rim, 3 g. **Print this first** ([how to use it](#2-fit-check-before-printing-the-frame)) |
-| `6_Slim_Ernest_PCTG_2h39m.gcode` | The whole pair: frame and both temples, 12.5 g |
+| `FitCheck3_flat_PCTG_0h22m.gcode` | One split test rim, lying flat, 2 g. **Print this first** ([how to use it](#2-fit-check-before-printing-the-frame)) |
+| `6_Slim_Ernest_PCTG_1h54m.gcode` | The whole pair: frame (lying flat) and both temples, 13.5 g with supports |
 
 **Split rims (since 20 Dec 2026).** The first test rim snapped when the lens went in. A solid rim has to stretch about 4 mm round its loop to get the lens past the 0.7 mm lip, and printed PCTG can't stretch that far. Each rim of the 6 Slim frame and the test rim now has a cut at the temple side, through a small clamp block under the hinge. You open the split, set the lens in, close it, and push a 1.75 mm filament pin through the block. The base curve is now 3.5, from the gauge test.
 
-Supports, brim and layer height are already in these files. `python gen/make_gcode.py` slices them again; it needs PrusaSlicer 2.9 and a local printer-profile script that isn't in this repo.
+**Printed flat (since 21 Dec 2026).** The split test rim, printed standing up, snapped straight across its layer lines. The frame and the test rim now print lying flat, face side down, so every layer runs round the rim, the direction the lens and the split load it. Supports hold up the curved back. There's no brim, and the retraction was changed to cut stringing.
+
+Supports, orientation and layer height are already in these files. `python gen/make_gcode.py` slices them again; it needs PrusaSlicer 2.9 and a local printer-profile script that isn't in this repo.
 
 Preview: `out/NEW_5_curved_options_preview.png`. Flat outlines: `out/preview_fronts_v2.png`.
 The first set was built for a 52 × 30 mm lens, the wrong size, and isn't included here.
@@ -37,7 +39,7 @@ out/0_FitTest/   FitRing2_nominal_2notches.stl   split test rim, the size the fr
                  FitRing1_tight_1notch.stl       tighter / looser groove, to narrow a bad fit down
                  FitRing3_loose_3notches.stl
                  FitTest2_basecurve_gauges.stl   5 flat gauges to check the lens curve (already done: 3.5)
-out/N_Style/     N_Style_Frame_print.stl         frame, standing upright, with break-off ribs
+out/N_Style/     N_Style_Frame_print.stl         frame (6 Slim: as worn, the G-code lays it flat; 7-10: upright with ribs)
                  N_Style_Temple_R.stl / _L.stl   arms, lying on their outer face
                  N_Style_assembled.step          assembled CAD without ribs (Fusion, FreeCAD...)
 out/6_Slim/gcode/                                ready-to-print G-code (Neptune 4 Max, PCTG)
@@ -61,20 +63,20 @@ The SolidCraft project files (`.sc`, 27–49 MB each) aren't in the repo. `gen/f
 
 ## 2. Fit check before printing the frame
 
-Print `out/6_Slim/gcode/FitCheck2_splitrim_PCTG_1h09m.gcode` first (1 h 09 min). It prints one test rim with the same groove, split and clamp block as the frame, using the frame's settings. It tells you whether your lenses will fit before you spend 2½ hours on the frame.
+Print `out/6_Slim/gcode/FitCheck3_flat_PCTG_0h22m.gcode` first (22 min). It prints one test rim with the same groove, split and clamp block as the frame, lying flat with the frame's settings. It tells you whether your lenses will fit before you spend 2 hours on the frame.
 
-![What the fit check prints: a split test rim with a support grid and a clamp block](docs/fit_check/1_what_prints.svg)
+![What the fit check prints: a split test rim with a clamp block, printed flat](docs/fit_check/1_what_prints.svg)
 
-![Snap out the grid, free the split, spread it and set the right lens in, close and pin it, check the fit](docs/fit_check/3_test_rim.svg)
+![Clean up and drill the pin hole, free the split, spread it and set the right lens in, close and pin it, check the fit](docs/fit_check/3_test_rim.svg)
 
 ![If the rim is just right, print the frame](docs/fit_check/4_result.svg)
 
 The same steps in words. The test rim is shaped for the **right lens (OD)**; the left lens is its mirror image and won't sit properly.
 
-1. Snap out the support grid and shave the stubs. Don't cut into the groove.
-2. Free the split: run a craft knife along the gap until the two halves of the clamp block move apart.
+1. Peel the supports off the back, pick any strings out of the groove, and run a 1.8 mm drill through the pin hole (it prints on its side, so it comes out a little small).
+2. If the two halves of the clamp block stick together, run a craft knife along the gap.
 3. Spread the split 3–4 mm. Hold the lens bulging side toward you, straight edge at the nose side, and seat its edge in the groove starting at the nose, working round to the split.
-4. Squeeze the block shut and push a 13 mm piece of 1.75 mm filament through the hole (run a 1.8 mm drill through first if it's tight).
+4. Squeeze the block shut and push a 13 mm piece of 1.75 mm filament through the hole.
 5. **Just right:** the lens sits in the groove all round, the block closes or nearly, and once pinned the lens doesn't rattle or turn. **Too tight:** the split stays open more than about 1 mm. **Too loose:** the block closes but the lens still rattles or turns. If it isn't just right, tell me which, and I'll rebuild.
 
 <details><summary>Base-curve gauges (done: your lenses read about 3.5)</summary>
@@ -86,20 +88,19 @@ The gauges are 5 small flat plates, each with a curved edge. The number of holes
 
 ## 3. Printing (PCTG)
 
-**Frame, printed upright.** It stands on a small flat strip under the rims. A curved front can't lie flat on the bed, and standing it up keeps every visible surface clean.
-- **Brim: 5–8 mm.** The frame is tall and thin.
-- **Lens openings:** a thin **support grid is built into the model** to hold up the top rims while printing. You don't need slicer supports there.
-- **Supports** (already in the G-code): *snug* style, *build plate only*, for the hinges, bridge, nose pads and lower curve of the rims. Don't use tree supports: they can lean into the lens openings and stick to the groove.
+**Frame, printed flat, face side down.** It rests on its hinge blocks and arches up about 12 mm to the bridge, because it curves round the face. Every layer runs round the rims, which is their strong direction: printed upright, a test rim snapped across its layers twice. The front prints on top and comes out clean.
+- **No brim.**
+- **Supports** (already in the G-code): *snug* style, *build plate only*, overhang threshold 35°, under the curved back of the frame. None grow into the lens openings, and the groove's faces are steep enough to print without them. Don't use tree supports: they can lean into the lens openings and stick to the groove.
 - **Styles 7–10** still have the older solid rims (which snap when the lens goes in) and separate ribs. Rebuild a style with `gen/frames2.py` before printing it.
-- **Split rims:** the cut has 45° faces, so the part above it prints without support. It may come out lightly stuck together; free it with a craft knife.
-- 0.12–0.16 mm layers, 100 % infill, outer walls slow, cooling 40–60 %.
-- Nozzle about 250 °C, bed about 75 °C, **dry filament** (65 °C, 4 h).
+- **Split rims:** the cut is 0.5 mm wide. If stringing bridges it, free it with a craft knife.
+- 0.12 mm layers, 100 % infill, 4 walls, outer walls slow, cooling 30–50 %.
+- **Stringing:** nozzle 255 °C (260 °C first layer), bed 80 °C, 1.6 mm retraction at 40 mm/s with a wipe, no z-hop, retraction at every layer change, travel that avoids crossing walls. PCTG strings much more when it's damp: **dry the filament** (65 °C, 4 h) if it still strings.
 
-**Temples:** lie on their outer face, as exported. The hinge ears stick up. Use a 3–5 mm brim and no supports.
+**Temples:** lie on their outer face, as exported. The hinge ears stick up. No brim, no supports.
 
 **After printing:**
-1. Pull off the brim and supports, then snap out each lens grid with flush cutters or pliers.
-2. Shave the stubs off the inner edge of the lens opening with a hobby knife. **Don't cut into the groove.**
+1. Peel the supports off the back of the frame. Pick any strings out of the grooves. **Don't cut into the groove.**
+2. The hinge and clamp holes print on their side and come out a little small: drill the frame knuckles 2.1 mm, the clamp blocks and temple ears 1.8 mm.
 3. The CAD edges are crisp, so break them lightly with 400-grit sandpaper.
 
 ## 4. Assembly
@@ -116,7 +117,7 @@ To fit a lens:
 4. Flatten both pin ends slightly with a soldering iron so the split can't open. To take a lens out, cut the pin.
 
 **Hinges.** The frame has one knuckle and the temple has two ears either side of it. Each pin is an 11 mm piece of **1.75 mm filament**.
-- Frame knuckle hole: 2.1 mm, so the pin turns freely. This hole prints vertical and round.
+- Frame knuckle hole: 2.1 mm, so the pin turns freely. Printed flat, it's on its side, so run a 2.1 mm drill through it.
 - Temple ear holes: 1.8 mm, so they grip the pin. These print sideways, so run a **1.8 mm drill** through them first.
 - Push the pin through, then flatten both ends slightly with a soldering iron to lock it.
 - The temple folds flat and has a built-in stop about 8° past open.
