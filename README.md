@@ -20,8 +20,10 @@ G-code for the **Elegoo Neptune 4 Max, 0.4 mm nozzle, 3D-Fuel Pro PCTG** (260 °
 
 | File | What it prints |
 |---|---|
-| `FitCheck4_50x35_PCTG_0h22m.gcode` | One split test rim, lying flat, 2 g. **Print this first** ([how to use it](#2-fit-check-before-printing-the-frame)) |
-| `6_Slim_Ernest_PCTG_1h57m.gcode` | The whole pair: frame (lying flat) and both temples, 13.4 g with supports |
+| `FitCheck4_50x35_PCTG_0h23m.gcode` | One split test rim, lying flat on a thin raft, 2.4 g. **Print this first** ([how to use it](#2-fit-check-before-printing-the-frame)) |
+| `6_Slim_FrameOnly_PCTG_1h24m.gcode` | The frame only, lying flat on a thin raft, 9.6 g with supports. The temples printed fine earlier; `python gen/make_gcode.py slim` slices frame and temples together |
+
+**Raft (since 21 Dec 2026).** On the first flat frame a hinge broke off while the supports were being removed: the hinge knuckles are what rest on the bed. Both files now print on a 2-layer raft with a 0.2 mm air gap under the part, and the supports stand 0.25 mm off it, so the frame lifts off instead of being pried.
 
 **Original frame's sizes (since 21 Dec 2026).** The lenses came from a Goggles4U 141784-c, listed as **50-18-137**: 50 × 35 mm lenses, an 18 mm bridge and 137 mm temples. The first full print had a 15 mm bridge (too narrow for the nose) and the 49.8 × 34.4 mm traced lens, and its lens wouldn't seat: the split stayed open about 1 cm. The frame now uses the listed sizes. The groove has 0.25 mm of clearance so the lens drops in, and the split is 1.5 mm wide, so squeezing it shut grips the lens.
 
@@ -89,7 +91,7 @@ The gauges are 5 small flat plates, each with a curved edge. The number of holes
 ## 3. Printing (PCTG)
 
 **Frame, printed flat, face side down.** It rests on its hinge blocks and arches up about 12 mm to the bridge, because it curves round the face. Every layer runs round the rims, which is their strong direction: printed upright, a test rim snapped across its layers twice. The front prints on top and comes out clean.
-- **No brim.**
+- **No brim.** A thin 2-layer raft instead, so the frame lifts off the supports.
 - **Supports** (already in the G-code): *snug* style, *build plate only*, overhang threshold 35°, under the curved back of the frame. None grow into the lens openings, and the groove's faces are steep enough to print without them. Don't use tree supports: they can lean into the lens openings and stick to the groove.
 - **Styles 7–10** still have the older solid rims (which snap when the lens goes in) and separate ribs. Rebuild a style with `gen/frames2.py` before printing it.
 - **Split rims:** the cut is 1.5 mm wide. If stringing bridges it, free it with a craft knife.

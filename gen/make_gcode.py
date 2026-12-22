@@ -1,11 +1,11 @@
 """G-code for the Slim frame (PCTG) on the Elegoo Neptune 4 Max.
 
-Run:  python gen/make_gcode.py          -> out/6_Slim/gcode/*.gcode
-      python gen/make_gcode.py slim     (only the glasses; "fit" = only the fit check)
+Run:  python gen/make_gcode.py          -> frame only + fit check, in out/6_Slim/gcode/
+      python gen/make_gcode.py slim     (frame and both temples; "frame", "fit" = one job each)
 
 Printer, start/end G-code and the 3D-Fuel Pro PCTG profile (260 C nozzle, 80 C bed) come from the Stands
 and SuperSorter projects. Changed here because the parts are small and thin: 0.12 mm layers, slow walls,
-solid infill, no brim, and straight-up supports that start on the bed only.
+solid infill, no brim, a thin raft, and straight-up supports that start on the raft only.
 
 The frame and the test rim print lying flat, face side down (2026-12-21). Standing upright, the
 split test rim snapped twice straight across its layer lines; lying flat, every layer runs in the
@@ -43,7 +43,10 @@ PRINT = {**ss.PRINT,
          "skirts": "0", "brim_type": "no_brim", "brim_width": "0", "avoid_crossing_perimeters": "1",
          # supports: vertical columns from the bed only, so none can grow into the lens openings or grooves
          "support_material": "1", "support_material_auto": "1", "support_material_buildplate_only": "1",
-         "support_material_style": "snug", "support_material_threshold": "35", "support_material_contact_distance": "0.22",
+         "support_material_style": "snug", "support_material_threshold": "35", "support_material_contact_distance": "0.25",
+         # a thin raft: the frame rests on it with an air gap instead of fusing to the bed and supports.
+         # Without one, the first flat frame's hinge broke off while the supports were being pulled away.
+         "raft_layers": "2", "raft_contact_distance": "0.2", "raft_expansion": "1.5", "raft_first_layer_density": "90%",
          "support_material_interface_layers": "2", "support_material_interface_spacing": "0.3",
          "support_material_xy_spacing": "0.4", "support_material_spacing": "2", "support_material_speed": "40",
          "support_material_interface_speed": "30", "raft_first_layer_expansion": "2"}
@@ -56,6 +59,7 @@ JOBS = {
     "slim": ("6_Slim_Ernest_PCTG", [(D6 / "6_Slim_Frame_print.stl", 90, 70, 160, True),
                                     (D6 / "6_Slim_Temple_L.stl", 0, 120, 170, False),
                                     (D6 / "6_Slim_Temple_R.stl", 0, 120, 230, False)]),
+    "frame": ("6_Slim_FrameOnly_PCTG", [(D6 / "6_Slim_Frame_print.stl", 90, 70, 160, True)]),
     "fit": ("FitCheck4_50x35_PCTG", [(D0 / "FitRing2_nominal_2notches.stl", 90, 130, 180, True)]),
 }
 
@@ -77,7 +81,7 @@ def place(src, turn, x, y, flip, dst):
 def main():
     out = D6 / "gcode"; work = out / "work"
     work.mkdir(parents=True, exist_ok=True)
-    for key in sys.argv[1:] or JOBS:
+    for key in sys.argv[1:] or ("frame", "fit"):   # "slim" = frame and both temples
         base, parts = JOBS[key]
         stls, boxes = [], []
         for i, (stl, turn, x, y, flip) in enumerate(parts):
