@@ -56,7 +56,7 @@ JOBS = {
     "slim": ("6_Slim_Ernest_PCTG", [(D6 / "6_Slim_Frame_print.stl", 90, 70, 160, True),
                                     (D6 / "6_Slim_Temple_L.stl", 0, 120, 170, False),
                                     (D6 / "6_Slim_Temple_R.stl", 0, 120, 230, False)]),
-    "fit": ("FitCheck3_flat_PCTG", [(D0 / "FitRing2_nominal_2notches.stl", 90, 130, 180, True)]),
+    "fit": ("FitCheck4_50x35_PCTG", [(D0 / "FitRing2_nominal_2notches.stl", 90, 130, 180, True)]),
 }
 
 

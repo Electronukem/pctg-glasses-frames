@@ -20,13 +20,13 @@ from frames import contours, thin, smin, smax, sd_roundbox, sd_capsule, sd_poly,
 # PARAMETERS
 # ----------------------------------------------------------------------------
 P = dict(
-    DBL=15.0,          # gap between the lenses (old frame measured ~14-15 from the photo)
+    DBL=18.0,          # gap between the lenses: the original frame is a 50-18-137 (Goggles4U 141784-c); 15 was too narrow for the nose
     BC=3.5,            # lens front base curve: the printed gauges read about 3.5 (2026-12-20)
     t_apex=1.0,        # bevel apex behind the lens front surface
     d_f=1.85,          # rim front surface in front of the apex sphere
     d_b=1.85,          # rim back surface behind the apex sphere  -> rim depth 3.7 mm
     g=0.70,            # lip overlap onto the lens (groove depth)
-    fit=0.15,          # radial clearance at the groove bottom
+    fit=0.25,          # radial clearance at the groove bottom with the split open; closing the split takes up about 0.24
     bevel_half=57.5, w0=0.10, n_slices=5,
     # hinge (frame has ONE middle knuckle, temple has two ears)
     y_h=7.0, knR=2.4, T=2.6, axis_gap=2.8, stub_gap=0.3,
@@ -34,7 +34,7 @@ P = dict(
     pin_frame=2.1,     # free-running hole in frame knuckle (1.75 mm filament pin)
     pin_temple=1.8,    # grip holes in the temple ears
     pad_depth=2.5,
-    temple_len=140.0, bend_at=98.0, bend_R=28.0, bend_deg=40.0, panto=7.0,
+    temple_len=137.0, bend_at=98.0, bend_R=28.0, bend_deg=40.0, panto=7.0,
     rib_pitch=6.0, rib_t=0.8, rib_gap=0.25, foot=0.3,
     tie_y=(-11.0, -4.0, 3.0, 10.0), tie_h=0.8, tie_d=1.6,   # crossbars between the ribs
     # split rim: a solid rim can't stretch over the lens (the first test rim snapped), so each rim
@@ -44,7 +44,7 @@ P = dict(
     # the split test rim snapped twice across its layer lines. Flat needs no support grid in the openings.
     flat_print=True,
     split_y=0.0,       # apex of the cut, local y
-    split_gap=0.5,     # vertical gap of the cut (0.35 mm across its 45 deg faces)
+    split_gap=1.5,     # vertical gap of the cut: squeezing it shut shortens the groove by 1.5 mm and grips the lens
     split_w=3.5,       # half-width of the roof-shaped cut, across the rim depth
     lug_drop=8.0,      # clamp block runs down to split_y - lug_drop at the rim, 45 deg underside
     lug_w=5.6,         # clamp block width, from just inside the rim to Xe
@@ -57,6 +57,12 @@ GRID = 0.15
 # Lens outline (traced) and its SDF
 # ----------------------------------------------------------------------------
 LENS = [tuple(p) for p in json.load(open(os.path.join(HERE, "lens_outline.json")))["points"]]  # CCW, centred
+# The traced shape, scaled to the original frame's listed lens size (eye width 50, eye height 35). The trace
+# measured 49.8 x 34.4; the first full frame printed from it would not close round the lens.
+LENS_SIZE = (50.0, 35.0)
+_a = max(p[0] for p in LENS) - min(p[0] for p in LENS)
+_b = max(p[1] for p in LENS) - min(p[1] for p in LENS)
+LENS = [(x * LENS_SIZE[0] / _a, y * LENS_SIZE[1] / _b) for x, y in LENS]
 A = max(p[0] for p in LENS) - min(p[0] for p in LENS)
 B = max(p[1] for p in LENS) - min(p[1] for p in LENS)
 CX = (A + P['DBL']) / 2.0
@@ -608,13 +614,16 @@ def build_style(name, root):
 # ----------------------------------------------------------------------------
 # Fit-test kit: 3 curved rings (tight / nominal / loose) + base-curve gauges
 # ----------------------------------------------------------------------------
-def build_fit_kit(root, gauges_too=False):
+def build_fit_kit(root, gauges_too=False, which=(1,)):
+    """Test rims: 0 tight, 1 nominal (the frame's fit), 2 loose. Only the nominal one is built by default."""
     out = os.path.join(root, "build", "0_FitTest")
-    fits = [-0.15, 0.15, 0.45]
+    fits = [P['fit'] - 0.3, P['fit'], P['fit'] + 0.3]
     SCOUT = SC_DIR + "/out/0_FitTest2/FitTest2"
     cmds = [{"command": "new_design", "params": {}}]
     rings = []
     for i, ft in enumerate(fits):
+        if i not in which:
+            continue
         cx = CX + i * 62.0
         nm = f"Ring{i+1}"
         loop = offset_outline(2.0, 0.4, cx)
@@ -677,7 +686,8 @@ def build_fit_kit(root, gauges_too=False):
                 "diameter": 1.8, "height": 4, "base": [round(x0 - 1.5 * (bc - 1) + 3.0 * k, 4), round(y0 + 3.0, 4), -1],
                 "axis": [0, 0, 1], "operation": "cut", "targets": [nm], "name": f"{nm}_h{k}"}})
         gauges.append(nm)
-    for nm, label in zip(names, ("FitRing1_tight_1notch", "FitRing2_nominal_2notches", "FitRing3_loose_3notches")):
+    labels = {"Ring1": "FitRing1_tight_1notch", "Ring2": "FitRing2_nominal_2notches", "Ring3": "FitRing3_loose_3notches"}
+    for nm, label in ((n, labels[n]) for n in names):
         cmds.append({"command": "file.export_stl", "params": {"path": os.path.dirname(SCOUT) + "/" + label + ".stl", "bodies": [nm],
                                                               "lay_on_print_faces": not P['flat_print'], "quality": "fine"}})
     if gauges:

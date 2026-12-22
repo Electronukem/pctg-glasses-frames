@@ -20,8 +20,10 @@ G-code for the **Elegoo Neptune 4 Max, 0.4 mm nozzle, 3D-Fuel Pro PCTG** (260 °
 
 | File | What it prints |
 |---|---|
-| `FitCheck3_flat_PCTG_0h22m.gcode` | One split test rim, lying flat, 2 g. **Print this first** ([how to use it](#2-fit-check-before-printing-the-frame)) |
-| `6_Slim_Ernest_PCTG_1h54m.gcode` | The whole pair: frame (lying flat) and both temples, 13.5 g with supports |
+| `FitCheck4_50x35_PCTG_0h22m.gcode` | One split test rim, lying flat, 2 g. **Print this first** ([how to use it](#2-fit-check-before-printing-the-frame)) |
+| `6_Slim_Ernest_PCTG_1h57m.gcode` | The whole pair: frame (lying flat) and both temples, 13.4 g with supports |
+
+**Original frame's sizes (since 21 Dec 2026).** The lenses came from a Goggles4U 141784-c, listed as **50-18-137**: 50 × 35 mm lenses, an 18 mm bridge and 137 mm temples. The first full print had a 15 mm bridge (too narrow for the nose) and the 49.8 × 34.4 mm traced lens, and its lens wouldn't seat: the split stayed open about 1 cm. The frame now uses the listed sizes. The groove has 0.25 mm of clearance so the lens drops in, and the split is 1.5 mm wide, so squeezing it shut grips the lens.
 
 **Split rims (since 20 Dec 2026).** The first test rim snapped when the lens went in. A solid rim has to stretch about 4 mm round its loop to get the lens past the 0.7 mm lip, and printed PCTG can't stretch that far. Each rim of the 6 Slim frame and the test rim now has a cut at the temple side, through a small clamp block under the hinge. You open the split, set the lens in, close it, and push a 1.75 mm filament pin through the block. The base curve is now 3.5, from the gauge test.
 
@@ -36,8 +38,6 @@ The first set was built for a 52 × 30 mm lens, the wrong size, and isn't includ
 
 ```
 out/0_FitTest/   FitRing2_nominal_2notches.stl   split test rim, the size the frame uses (in the fit G-code)
-                 FitRing1_tight_1notch.stl       tighter / looser groove, to narrow a bad fit down
-                 FitRing3_loose_3notches.stl
                  FitTest2_basecurve_gauges.stl   5 flat gauges to check the lens curve (already done: 3.5)
 out/N_Style/     N_Style_Frame_print.stl         frame (6 Slim: as worn, the G-code lays it flat; 7-10: upright with ribs)
                  N_Style_Temple_R.stl / _L.stl   arms, lying on their outer face
@@ -55,15 +55,15 @@ The SolidCraft project files (`.sc`, 27–49 MB each) aren't in the repo. `gen/f
 
 | | Value | Source |
 |---|---|---|
-| Lens width × height | **49.8 × 34.4 mm** | Traced from the ruler photo, corrected for perspective. Possible error about ±0.5 mm |
+| Lens width × height | **50 × 35 mm** | The original frame's listing (50-18-137). The shape is traced from the ruler photo (which measured 49.8 × 34.4) and scaled to this size |
 | Lens shape | traced | Straight edge toward the nose, big rounded corner at the bottom outer edge (matches your old frame) |
-| Bridge (gap between lenses) | **15 mm** | Estimated from the photo of the old frame (about 14–15) |
+| Bridge (gap between lenses) | **18 mm** | The original frame's listing. 15 mm, estimated from a photo, was too narrow |
 | Base curve (lens front curve) | **3.5** | Gauge test: between the 3- and 4-hole gauges |
-| Temple length | 140 mm | Standard. Check for a marking like `50□15 140` inside the old arm |
+| Temple length | 137 mm | The original frame's listing |
 
 ## 2. Fit check before printing the frame
 
-Print `out/6_Slim/gcode/FitCheck3_flat_PCTG_0h22m.gcode` first (22 min). It prints one test rim with the same groove, split and clamp block as the frame, lying flat with the frame's settings. It tells you whether your lenses will fit before you spend 2 hours on the frame.
+Print `out/6_Slim/gcode/FitCheck4_50x35_PCTG_0h22m.gcode` first (22 min). It prints one test rim with the same groove, split and clamp block as the frame, lying flat with the frame's settings. It tells you whether your lenses will fit before you spend 2 hours on the frame.
 
 ![What the fit check prints: a split test rim with a clamp block, printed flat](docs/fit_check/1_what_prints.svg)
 
@@ -92,7 +92,7 @@ The gauges are 5 small flat plates, each with a curved edge. The number of holes
 - **No brim.**
 - **Supports** (already in the G-code): *snug* style, *build plate only*, overhang threshold 35°, under the curved back of the frame. None grow into the lens openings, and the groove's faces are steep enough to print without them. Don't use tree supports: they can lean into the lens openings and stick to the groove.
 - **Styles 7–10** still have the older solid rims (which snap when the lens goes in) and separate ribs. Rebuild a style with `gen/frames2.py` before printing it.
-- **Split rims:** the cut is 0.5 mm wide. If stringing bridges it, free it with a craft knife.
+- **Split rims:** the cut is 1.5 mm wide. If stringing bridges it, free it with a craft knife.
 - 0.12 mm layers, 100 % infill, 4 walls, outer walls slow, cooling 30–50 %.
 - **Stringing:** nozzle 255 °C (260 °C first layer), bed 80 °C, 1.6 mm retraction at 40 mm/s with a wipe, no z-hop, retraction at every layer change, travel that avoids crossing walls. PCTG strings much more when it's damp: **dry the filament** (65 °C, 4 h) if it still strings.
 
@@ -126,7 +126,7 @@ To fit a lens:
 
 ## Notes and limits
 
-- **Split:** each rim is cut through at the temple side, level with the lens centre, with a roof-shaped (/\\) cut 0.5 mm high. A 1.8 mm hole runs down through the hinge block and the clamp block below it.
+- **Split:** each rim is cut through at the temple side, level with the lens centre, with a roof-shaped (/\\) cut 1.5 mm high. A 1.8 mm hole runs down through the hinge block and the clamp block below it.
 - **Rim:** 3.7 mm deep, shaped like a section of a sphere that follows the lens curve. The lens groove is a 115° V, 0.7 mm deep (5-step approximation), with lips at least 0.65 mm thick.
 - **Checked in CAD for every style:** the temples clear the frame open, half folded and fully folded. The over-open stop works (clear at 5°, stopped before 10°). All STLs are closed and watertight.
 - **Not impact-rated.** Fine for everyday wear, but don't use these for sports or as safety glasses.

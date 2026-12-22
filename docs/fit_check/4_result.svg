@@ -32,7 +32,7 @@
 <rect x="24" y="370" width="932" height="140" rx="10" fill="#eef8f0" stroke="#1a7f37" stroke-width="2"/>
 <path d="M47.20,410.00 L54.40,417.20 L65.60,402.00" fill="none" stroke="#1a7f37" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="80.0" y="418.0" font-size="18" font-weight="700" text-anchor="start" fill="#1a7f37">The rim is just right</text>
-<text x="80.0" y="448.0" font-size="15" font-weight="700" text-anchor="start" fill="#1f2328">Print the frame:  out/6_Slim/gcode/6_Slim_Ernest_PCTG_1h54m.gcode</text>
+<text x="80.0" y="448.0" font-size="15" font-weight="700" text-anchor="start" fill="#1f2328">Print the frame:  out/6_Slim/gcode/6_Slim_Ernest_PCTG_1h57m.gcode</text>
 <text x="80.0" y="476.0" font-size="13" font-weight="400" text-anchor="start" fill="#1f2328">Same printer, filament and settings as the fit check. Each rim splits and pins the same way.</text>
 <text x="80.0" y="494.9" font-size="13" font-weight="400" text-anchor="start" fill="#1f2328">Anything else: say how the rim felt, and the frame gets rebuilt first.</text>
 </svg>

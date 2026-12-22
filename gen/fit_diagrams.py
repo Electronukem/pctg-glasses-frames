@@ -132,7 +132,7 @@ def draw_ring(svg, cx, cy, s, grid=True, grid_style="solid", lens=False, notches
         svg.path(inner, fill="none", stroke=PART_EDGE, sw=1.2)
     if split:   # the cut through rim and block, at the top of its roof shape
         xa = max(p[0] for p in LENS if abs(p[1]) < 0.5) - 0.7
-        g = max(opened, 0.5) * s
+        g = max(opened, 1.5) * s
         x1, x2 = cx - xa * s, cx - (XE + 0.3) * s
         svg.add(f'<rect x="{min(x1, x2):.1f}" y="{cy - g / 2:.1f}" width="{abs(x1 - x2):.1f}" height="{g:.1f}" fill="#ffffff" '
                 f'stroke="{INK}" stroke-width="1"/>')
@@ -236,7 +236,7 @@ def diagram_parts():
     svg.lines(px - 150, cy2 - 140, ["Pin hole, 1.8 mm,", "top to bottom"], size=13)
     xs = cx2 - (XE - 6.5) * s2
     svg.leader(xs + 40, cy2 - 60, xs, cy2 - 4, color=BLUE)
-    svg.lines(xs + 30, cy2 - 82, ["The split:", "0.5 mm gap"], size=13, fill=BLUE)
+    svg.lines(xs + 30, cy2 - 82, ["The split:", "1.5 mm gap"], size=13, fill=BLUE)
     ux, uy = cx2 - (XE - 1.0) * s2, cy2 + 4.4 * s2
     svg.leader(ux - 30, uy + 34, ux, uy)
     svg.lines(560, uy + 44, ["Clamp block"], size=13)
